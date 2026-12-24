@@ -1,4 +1,6 @@
 import math
+from dataclasses import dataclass
+
 from .types import *
 from .entries import FaceEntry, get_entries
 
@@ -11,6 +13,13 @@ MIN_EXACT, NEAREST_CAP = 12, 30
 FEATURE_BITS: dict[Feature, int] = {"eyes": 1, "nose": 2, "mouth": 4, "ears": 8}
 SLIDERS = ("valence", "arousal", "dimorphism", "age")
 
+@dataclass
+class SearchResult:
+    entry: FaceEntry
+    error_degrees: float
+    rotation_degrees: float
+    flipped: bool
+    nearest: bool
 
 def euler_to_quat(a: EulerAngle) -> tuple[float, float, float, float]:
     """(x, y, z, w). q = pitch(X) * yaw(Y) * roll(Z), as in the site's Lc()."""
@@ -93,8 +102,8 @@ def _expression_ok(e: FaceEntry, want: SubjectProperties,
     return True
 
 
-def search(query: SearchQuery) -> list[tuple[FaceEntry, float, float, bool, bool]]:
-    """(entry, error_degrees, rotation_degrees, flipped, nearest), best first."""
+def search(query: SearchQuery) -> list[SearchResult]:
+    """Searches for entries close to the specifications of the query."""
     want = query.classification
     target = euler_to_quat(query.pose)
 
@@ -126,5 +135,5 @@ def search(query: SearchQuery) -> list[tuple[FaceEntry, float, float, bool, bool
 
     ranked = [(r, False) for r in matches] + [(r, True) for r in nearest]
     limit = min(max(query.limit or 30, 1), len(ENTRIES))
-    return [(e, math.degrees(2 * math.asin(math.sqrt(min(1.0, d)))), rot, flip, near)
+    return [SearchResult(e, math.degrees(2 * math.asin(math.sqrt(min(1.0, d)))), rot, flip, near)
             for (e, d, rot, flip), near in ranked[:limit]]

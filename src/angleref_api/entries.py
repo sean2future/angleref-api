@@ -55,6 +55,30 @@ class FaceEntry:
 
         return Image.open(BytesIO(response.content))
 
+    def download_thumbnail(self):
+        specifics = self.get_specifics()
+        
+        response = requests.get(specifics.get("thumbnailUrl"))
+        response.raise_for_status()
+
+        image = Image.open(BytesIO(response.content))
+
+        w, h = image.size
+
+        crop_parameters = specifics.get("crop")
+
+        left, right = crop_parameters.get("x") * w, crop_parameters.get("y") * h
+        square_length = crop_parameters.get("size") * w
+
+        cropped_image = image.crop((
+            left,
+            right,
+            left + square_length,
+            right + square_length
+        ))
+
+        return cropped_image
+
 def get_bucket(bucket: str) -> dict:
     response = fetch(f"/catalog/steep-pitch-full-live/buckets/{bucket}.json")
 
