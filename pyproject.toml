@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "angleref_api"
+version = "0.1.0"
+description = "An unofficial API wrapper for angleref.com."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE*"]
+authors = [
+    { name = 'João "Sean" Pedro', email = "sean2future@gmail.com" },
+]
+keywords = ["python", "example"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Operating System :: OS Independent",
+]
+
+dependencies = [
+    "requests~=2.32.4",
+    "pillow~=13.0.0"
+]
+
+[project.urls]
+Homepage = "https://github.com"
+Repository = "https://github.com"
+Issues = "https://github.com"
+
+# --- Tool Configurations ---
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/angleref_api"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
