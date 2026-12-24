@@ -48,3 +48,7 @@ if first.flipped:
 image.save("head.png")
 ```
 
+# License
+This project is listed under the MIT license.
+This project's license does not apply to the provided images.
+

@@ -58,7 +58,7 @@ class EulerAngle:
 
 
 @dataclass
-class Quartenion:
+class Quaternion:
     """A four-component quaternion represented by x, y, z, and w values."""
 
     x: float; y: float
@@ -115,3 +115,16 @@ class SearchQuery:
     )
     feature: Feature | None = None                 # None = any
     ethnicities: frozenset[Ethnicity] = frozenset()  # empty = any
+
+@dataclass
+class FaceEntrySpecifics:
+    face_id: str
+    image_url: str
+    thumbnail_url: str
+    landing_url: str
+    crop: dict[str, float]
+    tags: list[str]
+    attribution: dict
+    license: dict
+    detector_version: str
+    is_monochrome: bool

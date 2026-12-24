@@ -13,7 +13,15 @@ license-files = ["LICENSE*"]
 authors = [
     { name = 'João "Sean" Pedro', email = "sean2future@gmail.com" },
 ]
-keywords = ["python", "example"]
+keywords = [
+  "angleref",
+  "artists",
+  "head-pose",
+  "drawing",
+  "tools-for-artists",
+  "api-wrapper",
+]
+
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -25,14 +33,13 @@ classifiers = [
 ]
 
 dependencies = [
-    "requests~=2.32.4",
+    "requests>=2.32.4,<3",
     "pillow~=13.0.0"
 ]
 
 [project.urls]
-Homepage = "https://github.com"
-Repository = "https://github.com"
-Issues = "https://github.com"
+Repository = "https://github.com/sean2future/angleref-api"
+Issues = "https://github.com/sean2future/angleref-api/issues"
 
 # --- Tool Configurations ---
 

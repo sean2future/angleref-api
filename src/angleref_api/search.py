@@ -1,3 +1,5 @@
+# TODO: implement tags to search
+
 import math
 import logging
 from dataclasses import dataclass
@@ -5,6 +7,7 @@ from dataclasses import dataclass
 from .types import *
 from .entries import FaceEntry, get_entries
 
+logger = logging.getLogger(__name__)
 ENTRIES = get_entries()
 
 MAX_DISTANCE = math.sin(math.radians(30) / 2) ** 2   # distance = sin^2(angle / 2)
@@ -34,7 +37,7 @@ def euler_to_quat(a: EulerAngle) -> tuple[float, float, float, float]:
             cp * cy * cr - sp * sy * sr)
 
 
-def pose_error(target, q: Quartenion, auto_rotate: bool) -> tuple[float, float]:
+def pose_error(target, q: Quaternion, auto_rotate: bool) -> tuple[float, float]:
     """Returns (error_degrees, image_rotation_degrees)."""
     x, y, z, w = target
     norm = math.hypot(q.x, q.y, q.z, q.w)
@@ -54,7 +57,7 @@ def pose_error(target, q: Quartenion, auto_rotate: bool) -> tuple[float, float]:
 
 def best_pose(target, e: FaceEntry, auto_rotate: bool) -> tuple[float, float, bool]:
     """(distance, rotation_degrees, flipped), trying the photo and its mirror image."""
-    mirrored = Quartenion(*euler_to_quat(EulerAngle(-e.angle.yaw, e.angle.pitch, -e.angle.roll)))
+    mirrored = Quaternion(*euler_to_quat(EulerAngle(-e.angle.yaw, e.angle.pitch, -e.angle.roll)))
     results = []
     for q, flipped in ((e.quartenion, False), (mirrored, True)):
         error, rotation = pose_error(target, q, auto_rotate)
@@ -89,11 +92,21 @@ def _passes(e: FaceEntry, query: SearchQuery) -> bool:
 def _expression_ok(e: FaceEntry, want: SubjectProperties,
                    ethnicities: frozenset[Ethnicity],
                    tolerance: tuple[int, int]) -> bool:
+    # tolerance: tuple with the expression tolerance and age tolerance
+    
     if abs((e.angle.yaw + 180) % 360 - 180) > 90:   # facing away: the site skips this filter
         return True
+    
     have = e.classification.subject_properties
-    if ethnicities and have.ethnicity not in ethnicities:
+
+    # checks if query accepts all ethnicities
+    # if ethnicities is empty, it treats it as ALL
+    # if NOT, remove if ethnicity is not accepted
+    if Ethnicity.ALL not in ethnicities and \
+        ((ethnicities) and (have.ethnicity not in ethnicities)):
+        
         return False
+    
     expression_tolerance, age_tolerance = tolerance
     for name in SLIDERS:
         wanted, value = getattr(want, name), getattr(have, name)
@@ -135,7 +148,7 @@ def search(query: SearchQuery) -> list[SearchResult]:
     want = query.classification
     target = euler_to_quat(query.pose)
 
-    logging.debug(f"Searching {len(ENTRIES)} entries.")
+    logger.debug(f"Searching {len(ENTRIES)} entries.")
 
     pool = []
     for e in ENTRIES:
@@ -166,6 +179,6 @@ def search(query: SearchQuery) -> list[SearchResult]:
     ranked = [(r, False) for r in matches] + [(r, True) for r in nearest]
     limit = min(max(query.limit or 30, 1), len(ENTRIES))
 
-    logging.debug(f"Found {len(ranked)} results. ({len(matches)} matches and {len(nearest)} nearest)")
+    logger.debug(f"Found {len(ranked)} results. ({len(matches)} matches and {len(nearest)} nearest)")
     return [SearchResult(e, math.degrees(2 * math.asin(math.sqrt(min(1.0, d)))), rot, flip, near)
             for (e, d, rot, flip), near in ranked[:limit]]

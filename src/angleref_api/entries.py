@@ -8,16 +8,18 @@ from PIL import Image
 
 from .types import *
 
+logger = logging.getLogger(__name__)
 BASE_URL = "https://angleref.com"
+
+TIMEOUT = (5, 30)  # (connect, read) in seconds
 
 def fetch(endpoint: str) -> requests.Response:
     """
     Fetches BASE_URL + endpoint.
     Returns the response.
     """
-    # this function is really simple for now
-    # it's useful if in the future it needs to add headers
-    response = requests.get(BASE_URL + endpoint)
+    response = requests.get(BASE_URL + endpoint, timeout=TIMEOUT)
+    response.raise_for_status()
 
     return response
 
@@ -27,10 +29,34 @@ class FaceEntry:
     bucket: str
     offset: int
     angle: EulerAngle
-    quartenion: Quartenion
+    quartenion: Quaternion
     classification: ImageClassification
 
+    def _struct_specifics(self, specifics: dict):
+        return FaceEntrySpecifics(
+            specifics["faceId"],
+            specifics["imageUrl"],
+            specifics["thumbnailUrl"],
+            specifics["landingUrl"],
+            specifics["crop"],
+            specifics["tags"],
+            specifics["attribution"],
+            specifics["license"],
+            specifics["detectorVersion"],
+            specifics["isMonochrome"]
+        )
+
     def get_specifics(self):
+        """Fetch the detailed metadata dictionary for this face entry from its bucket.
+
+        Returns:
+            The entry's metadata dictionary from the bucket's ``faces`` list,
+            containing fields such as ``imageUrl``, ``thumbnailUrl``, and ``crop``.
+
+        Raises:
+            ValueError: If the bucket cannot be loaded, lacks a valid ``faces``
+                list, or ``self.offset`` is out of range.
+        """
         bucket = get_bucket(self.bucket)
 
         if "faces" not in bucket:
@@ -46,48 +72,82 @@ class FaceEntry:
 
         found = faces[self.offset]
 
-        return found
+        return self._struct_specifics(found)
 
     def download_image(self):
-        logging.debug(f"Downloading image from FaceEntry {self.id}.")
+        """Download and open the full-resolution image for this face entry.
+
+        Returns:
+            A :class:`PIL.Image.Image` instance loaded in memory.
+
+        Raises:
+            ValueError: If the entry's bucket metadata cannot be retrieved.
+            requests.HTTPError: If downloading the image fails.
+        """
+        logger.debug(f"Downloading image from FaceEntry {self.id}.")
 
         specifics = self.get_specifics()
 
-        response = requests.get(specifics.get("imageUrl"))
+        response = requests.get(specifics.image_url)
         response.raise_for_status()
 
-        logging.debug("Request succeeded. Opening and returning image in-memory.")
+        logger.debug("Request succeeded. Opening and returning image in-memory.")
 
         return Image.open(BytesIO(response.content))
 
     def download_thumbnail(self):
-        logging.debug(f"Downloading thumbnail from FaceEntry {self.id}.")
+        """Download, crop, and open the square thumbnail image for this face entry.
+
+        Uses the normalized ``crop`` coordinates (``x``, ``y``, ``size``) from
+        :meth:`get_specifics` to crop the downloaded thumbnail image.
+
+        Returns:
+            The cropped :class:`PIL.Image.Image` thumbnail.
+
+        Raises:
+            ValueError: If the entry's bucket metadata cannot be retrieved.
+            requests.HTTPError: If downloading the thumbnail fails.
+        """
+        logger.debug(f"Downloading thumbnail from FaceEntry {self.id}.")
         specifics = self.get_specifics()
         
-        response = requests.get(specifics.get("thumbnailUrl"))
+        response = requests.get(specifics.thumbnail_url)
         response.raise_for_status()
 
-        logging.debug("Request succeeded. Opening image in-memory and cropping thumbnail.")
+        logger.debug("Request succeeded. Opening image in-memory and cropping thumbnail.")
 
         image = Image.open(BytesIO(response.content))
 
         w, h = image.size
 
-        crop_parameters = specifics.get("crop")
+        crop_parameters = specifics.crop
 
-        left, right = crop_parameters.get("x") * w, crop_parameters.get("y") * h
-        square_length = crop_parameters.get("size") * w
+        left, top = crop_parameters["x"] * w, crop_parameters["y"]* h
+        square_length = crop_parameters["size"] * w
 
         cropped_image = image.crop((
             left,
-            right,
+            top,
             left + square_length,
-            right + square_length
+            top + square_length
         ))
 
         return cropped_image
 
 def get_bucket(bucket: str) -> dict:
+    """Fetch and parse the JSON data for a catalog bucket.
+
+    Args:
+        bucket: Identifier of the bucket to retrieve.
+
+    Returns:
+        The parsed JSON payload for the bucket.
+
+    Raises:
+        ValueError: If the response does not have an ``application/json``
+            content type (for example, when the bucket is missing or the
+            endpoint is outdated).
+    """
     response = fetch(f"/catalog/steep-pitch-full-live/buckets/{bucket}.json")
 
     content_type = response.headers.get("Content-Type", "")
@@ -145,7 +205,7 @@ def _struct_entry(raw: list) -> FaceEntry:
         offset=raw[2],
 
         angle=EulerAngle(*raw[3:6]),
-        quartenion=Quartenion(*raw[6:10]),
+        quartenion=Quaternion(*raw[6:10]),
 
         classification=ImageClassification(
             quality_score=raw[10],
@@ -160,6 +220,11 @@ def _struct_entry(raw: list) -> FaceEntry:
     )
 
 def get_entries():
+    """Fetch and parse all face entries from the remote catalog index.
+
+    Returns:
+        A list of :class:`FaceEntry` objects built from the catalog index.
+    """
     response = fetch("/catalog/steep-pitch-full-live/index.json").json()
 
     raw_entries = response.get("entries", [])
@@ -167,6 +232,4 @@ def get_entries():
     entries = [_struct_entry(raw) for raw in raw_entries]
 
     return entries
-
-ENTRIES = get_entries()
 
