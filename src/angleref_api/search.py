@@ -104,7 +104,34 @@ def _expression_ok(e: FaceEntry, want: SubjectProperties,
 
 
 def search(query: SearchQuery) -> list[SearchResult]:
-    """Searches for entries close to the specifications of the query."""
+    """Search the face-entry catalog for entries matching the requested pose and filters.
+
+    The search has two stages:
+
+    1. A pose and classification pass selects entries within 30 degrees of the
+       requested pose and applies color, perspective, lighting, feature, license,
+       and quality filters. When in-plane rotation correction is enabled, the
+       nearest pose may include the entry's rotation needed to align it.
+    2. Subject-property filters are applied to those candidates. Entries that
+       match the exact subject tolerances are returned as exact matches. If fewer
+       than 12 exact matches exist, progressively wider tolerances are used to
+       add at most 30 nearest matches.
+
+    Exact matches are always ranked and returned before nearest matches. Subject
+    filters for ethnicity and all of the valence, arousal, dimorphism, and age
+    sliders are ignored for entries facing away from the camera. The result limit
+    is clamped to at least 1 and no more than the catalog size.
+
+    Args:
+        query: The pose, classification, subject-property, ethnicity, feature,
+            and result-limit values to use for the search.
+
+    Returns:
+        A ranked list of :class:`SearchResult` objects. Each result includes the
+        face entry, pose error in degrees, required image rotation, whether the
+        mirrored pose was used, and whether it is a nearest-match fallback.
+    """
+
     want = query.classification
     target = euler_to_quat(query.pose)
 

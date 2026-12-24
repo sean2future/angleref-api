@@ -6,12 +6,16 @@ Feature = Literal["eyes", "nose", "mouth", "ears"]
 
 
 class ColorMode(str, Enum):
+    """Available color modes for image classification."""
+
     ALL = "all"
     COLOR = "color"
     MONO = "mono"
 
 
 class LightingMode(str, Enum):
+    """Available lighting modes for image classification."""
+
     ALL = "all"
     DAYLIGHT = "daylight"
     ARTIFICIAL = "artificial"
@@ -22,6 +26,8 @@ class LightingMode(str, Enum):
 
 
 class PerspectiveMode(str, Enum):
+    """Available camera-perspective modes for image classification."""
+
     ALL = "all"
     CLOSE = "close"
     NATURAL = "natural"
@@ -29,6 +35,8 @@ class PerspectiveMode(str, Enum):
 
 
 class Ethnicity(str, Enum):
+    """Supported subject ethnicity categories."""
+
     ALL = "all"
     WHITE = "white"
     BLACK = "black"
@@ -41,6 +49,8 @@ class Ethnicity(str, Enum):
 
 @dataclass
 class EulerAngle:
+    """A three-axis Euler angle using Tait-Bryan names, in degrees."""
+
     # euler angle with tait-bryan names, in degrees
     yaw: float
     pitch: float
@@ -49,12 +59,16 @@ class EulerAngle:
 
 @dataclass
 class Quartenion:
+    """A four-component quaternion represented by x, y, z, and w values."""
+
     x: float; y: float
     z: float; w: float
 
 
 @dataclass
 class SubjectProperties:
+    """Optional demographic and expressive properties of a subject."""
+
     # mood
     valence: float | None = None
     arousal: float | None = None
@@ -67,6 +81,8 @@ class SubjectProperties:
 
 @dataclass
 class ImageClassification:
+    """Optional image-quality, style, and subject classification filters."""
+
     quality_score: float | None = None
     color_mode: ColorMode | None = None
     license_flag: bool | None = None
@@ -80,6 +96,17 @@ class ImageClassification:
 
 @dataclass
 class SearchQuery:
+    """Parameters for finding images matching a pose and optional filters.
+
+    Attributes:
+        pose: Target Euler angle for the search.
+        auto_rotate: Whether matching images may be automatically rotated.
+        limit: Maximum number of results to return.
+        classification: Optional image and subject classification filters.
+        feature: Optional facial feature to require.
+        ethnicities: Allowed subject ethnicities; an empty set means any.
+    """
+
     pose: EulerAngle
     auto_rotate: bool = False
     limit: int = 30

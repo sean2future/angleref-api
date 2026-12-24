@@ -1,6 +1,7 @@
 # Introduction
 
 angleref_api is a simple unofficial wrapper API for https://angleref.com.
+
 "Angle Ref is a free photo library for artists. Turn the skull on the screen to the angle you want to draw, say a face looking up and to the left, press Search, and it finds real photos of people whose heads sit at that same angle. You can do the same for full-body poses, hands and animals, save the photos you like, and use them as reference while you draw, paint or sculpt."
 
 # Current implementation
@@ -36,14 +37,14 @@ from PIL import Image
 results = search(SearchQuery(pose=EulerAngle(yaw=0, pitch=0, roll=0)))
 
 # gets the first result's entry and downloads the corresponding image
-first = result[0]
+first = results[0]
 image = first.entry.download_image()
 
 # flips the image if the flag is true
 if first.flipped:
     image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
-# displays the image
-image.show()
+# save the image
+image.save("head.png")
 ```
 
