@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import requests
+import logging
 from dataclasses import dataclass
 from io import BytesIO
 from PIL import Image
@@ -48,18 +49,25 @@ class FaceEntry:
         return found
 
     def download_image(self):
+        logging.debug(f"Downloading image from FaceEntry {self.id}.")
+
         specifics = self.get_specifics()
 
         response = requests.get(specifics.get("imageUrl"))
         response.raise_for_status()
 
+        logging.debug("Request succeeded. Opening and returning image in-memory.")
+
         return Image.open(BytesIO(response.content))
 
     def download_thumbnail(self):
+        logging.debug(f"Downloading thumbnail from FaceEntry {self.id}.")
         specifics = self.get_specifics()
         
         response = requests.get(specifics.get("thumbnailUrl"))
         response.raise_for_status()
+
+        logging.debug("Request succeeded. Opening image in-memory and cropping thumbnail.")
 
         image = Image.open(BytesIO(response.content))
 

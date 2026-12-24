@@ -1,4 +1,5 @@
 import math
+import logging
 from dataclasses import dataclass
 
 from .types import *
@@ -107,6 +108,8 @@ def search(query: SearchQuery) -> list[SearchResult]:
     want = query.classification
     target = euler_to_quat(query.pose)
 
+    logging.debug(f"Searching {len(ENTRIES)} entries.")
+
     pool = []
     for e in ENTRIES:
         if not _passes(e, query):
@@ -135,5 +138,7 @@ def search(query: SearchQuery) -> list[SearchResult]:
 
     ranked = [(r, False) for r in matches] + [(r, True) for r in nearest]
     limit = min(max(query.limit or 30, 1), len(ENTRIES))
+
+    logging.debug(f"Found {len(ranked)} results. ({len(matches)} matches and {len(nearest)} nearest)")
     return [SearchResult(e, math.degrees(2 * math.asin(math.sqrt(min(1.0, d)))), rot, flip, near)
             for (e, d, rot, flip), near in ranked[:limit]]
